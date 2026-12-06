@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530"><rect width="960" height="530" rx="16" fill="#101c2d"/>
 <text x="32" y="40" font-family="monospace" font-size="17" fill="#62e3c4">01   NETWORK CHANGE GUARD    /    CONSOLE · SIMULATED INPUT</text>
-<text x="32" y="82" font-family="monospace" font-size="17" fill="#e6edf5">Network Change Guard v4 | 192.0.2.10 SG Singapore Standard Time</text>
+<text x="32" y="82" font-family="monospace" font-size="17" fill="#e6edf5">Network Change Guard v4 | [DEMO IP] SG Singapore Standard Time</text>
 <text x="32" y="107" font-family="monospace" font-size="17" fill="#e6edf5">Wi-Fi profile: &#x27;Demo-WiFi&#x27; adapter: 00000000-0000-0000-0000-000000000000</text>
 <text x="32" y="132" font-family="monospace" font-size="17" fill="#e6edf5">Verify country and zone. Country change DELETES profile. Zone trigger keeps password.</text>
 <text x="32" y="157" font-family="monospace" font-size="17" fill="#e6edf5">Both disconnect Wi-Fi</text>
