@@ -28,7 +28,7 @@ class TestGuard(unittest.TestCase):
     def test_dry_run(self):
         log, alert = demo()
         self.assertIn('ARMED DRY RUN', log)
-        self.assertIn('保留密码', alert)
+        self.assertIn('Keep password', alert)
 
     def test_country(self):
         for cc in ['JP', 'SG']:
@@ -56,3 +56,15 @@ class TestGuard(unittest.TestCase):
                 g.network(w,target,delete)
             w.api.WlanDisconnect.assert_called_once()
             self.assertEqual(w.api.WlanDeleteProfile.called,delete)
+
+    def test_languages(self):
+        self.assertEqual(g.LANG, 'en')
+        self.assertEqual(set(g.MESSAGES), set("en zh fr es ru ar ja".split()))
+        for lang, catalog in g.MESSAGES.items():
+            with self.subTest(lang=lang), patch.object(g, 'LANG', lang):
+                self.assertEqual(catalog.keys(), g.MESSAGES['en'].keys())
+                self.assertTrue(all(catalog.values()))
+                log, alert = demo()
+                self.assertIn(catalog['armed'], log)
+                self.assertIn(catalog['keep'], alert)
+                self.assertIn('LIVE FORGET SG', log)

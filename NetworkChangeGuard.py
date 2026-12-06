@@ -2,6 +2,26 @@ import ctypes as C
 import os, subprocess as sp, threading, time, queue, ipaddress, traceback
 from pathlib import Path
 
+import argparse
+import json
+
+LANG = "en"
+NL = "\n"
+MESSAGES = json.loads(Path(__file__).with_name("languages.json").read_text(encoding="utf-8"))
+
+def tr(key):
+    return MESSAGES[LANG][key]
+
+def result(key, code):
+    return tr(key) + " — " + (tr("fail") + f" ({code})" if code else tr("ok"))
+
+def transition(key, old, new):
+    pair = f"{old} → {new}"
+    if LANG == "ar":
+        pair = "\u202a" + pair + "\u202c"
+    return tr(key) + " | " + pair
+
+
 def run(name, *args, capture=False, timeout=20):
     return sp.run([str(Path(os.environ['SystemRoot'])/'System32'/name),*args],
                   capture_output=capture, timeout=timeout, check=True).stdout
@@ -9,10 +29,10 @@ def run(name, *args, capture=False, timeout=20):
 def zone():
     buf=C.create_string_buffer(512)
     if C.windll.kernel32.GetDynamicTimeZoneInformation(buf)==-1:
-        raise RuntimeError('Cannot read time zone')
+        raise ValueError(tr('unknown')+' — '+tr('zone'))
     key=buf.raw[172:428].decode('utf-16le').split(chr(0))[0]
     if not key:
-        raise RuntimeError('Empty zone ID')
+        raise ValueError(tr('unknown')+' — '+tr('zone'))
     return key
 
 def ip():
@@ -35,7 +55,7 @@ def targets():
             return n.value
     s=session(os.getpid())
     if not s:
-        raise RuntimeError('No interactive session')
+        raise ValueError(tr('unknown')+' — '+tr('session'))
     k.CreateToolhelp32Snapshot.restype=W.HANDLE
     h=W.HANDLE(k.CreateToolhelp32Snapshot(2,0))
     p=Entry()
@@ -60,7 +80,7 @@ def targets():
 
 CODES='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split()
 
-import json, uuid
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 def lookup(url):
@@ -73,7 +93,7 @@ def country(addr):
     cc=a.get('country')
     if (cc not in CODES or b.get('success') is not True or b.get('country_code')!=cc
         or a.get('ip')!=addr or b.get('ip')!=addr):
-        raise ValueError('country unknown or providers disagree')
+        raise ValueError(tr('unknown')+' — '+tr('country'))
     return cc
 
 class WLAN:
@@ -104,7 +124,7 @@ class WLAN:
     def current(self):
         ids=self.connected()
         if len(ids)!=1:
-            raise ValueError('Exactly one connected Wi-Fi adapter required')
+            raise ValueError(tr('unknown')+' — '+tr('wifi'))
         guid=C.create_string_buffer(ids[0])
         p=C.c_void_p()
         size=C.c_uint()
@@ -112,10 +132,10 @@ class WLAN:
         self.check(self.api.WlanQueryInterface(self.h,guid,7,None,C.byref(size),C.byref(p),None))
         try:
             if size.value<520 or C.c_uint.from_address(p.value).value!=1:
-                raise ValueError('Wi-Fi state changed')
+                raise ValueError(tr('unknown')+' — '+tr('changed'))
             name=C.wstring_at(p.value+8,256).split(chr(0))[0]
             if not name or C.c_uint.from_address(p.value+4).value not in (0,4):
-                raise ValueError('Saved Wi-Fi profile required')
+                raise ValueError(tr('unknown')+' — '+tr('wifi'))
             return ids[0],name
         finally:
             self.api.WlanFreeMemory(p)
@@ -126,50 +146,51 @@ def sample(last,base):
         return last,None
     cc=country(addr)
     if ip()!=addr:
-        raise ValueError('IPv4 changed during lookup')
-    print('New IPv4:',addr,cc)
+        raise ValueError(tr('unknown')+' — '+tr('changed'))
+    print(tr('country'), addr, cc)
     return addr,cc if cc!=base else None
 
 def network(w,target,delete):
     if w.current()!=target:
-        raise ValueError("当前 Wi-Fi 与启动时不同，未操作网卡或密码")
+        raise ValueError(tr('unknown')+' — '+tr('skip'))
     guid=C.create_string_buffer(target[0])
     d=w.api.WlanDisconnect(w.h,guid,None)
-    msg="断开请求已提交" if not d else f"断开请求失败 ({d})"
+    msg = result('disconnect', d)
     if delete:
         f=w.api.WlanDeleteProfile(w.h,guid,C.c_wchar_p(target[1]),None)
-        msg+= "，配置已删除" if not f else f"，删除失败 ({f})"
+        msg += NL + result('delete', f)
     else:
-        msg+="，已保留密码，可能自动重连"
+        msg += NL + tr('keep')
     time.sleep(1)
-    return msg+("。仍有 Wi-Fi 连接！" if w.connected() else "。检查时 Wi-Fi 已断开。")
+    return msg + NL + tr('on' if w.connected() else 'off')
 
 def kill():
     ids=targets()
     if not ids:
-        return "未发现目标进程"
+        return tr('none')
     run('taskkill.exe','/F','/T',*[x for i in ids for x in ('/PID',str(i))])
-    return "目标进程树终止命令执行成功"
+    return result('kill', 0)
 
 def popup(message):
-    if not C.windll.user32.MessageBoxW(None,message,"Network Change Guard v4",0x50030):
-        print("Popup failed:",message)
+    flags = 0x50030 | (0x180000 if LANG == 'ar' else 0)
+    if not C.windll.user32.MessageBoxW(None, message, 'Network Change Guard v4.1', flags):
+        print(tr('fail'), message)
 
 def react(w,target,live,delete,reason):
-    action="断开 Wi-Fi、"+("删除配置和密码" if delete else "保留密码")+"、强制关闭 CLI 进程树"
+    action = NL.join(tr(k) for k in ('disconnect', 'delete' if delete else 'keep', 'kill'))
     if not live:
-        popup("演练｜"+reason+"\n正式模式将"+action+"。\n本次未执行任何操作。监控已停止。")
+        popup(NL.join([tr('dry'), reason, tr('sim'), action, tr('stop')]))
         return
     with ThreadPoolExecutor(2) as pool:
         jobs=[pool.submit(network,w,target,delete),pool.submit(kill)]
-        popup(reason+"\n正在尝试"+action+"。\n操作无需确认。点确定查看结果。")
+        popup(NL.join([reason, tr('busy'), action]))
         lines=[reason]
         for job in jobs:
             try:
                 lines.append(job.result())
             except Exception as e:
-                lines.append("操作未完成或未验证，请手动检查："+str(e))
-    lines.append("监控已停止。确认网络、VPN 和时区后重新启动。")
+                lines.append(tr('fail')+' '+str(e))
+    lines.append(tr('stop'))
     print(*lines,sep="\n")
     popup("\n".join(lines))
 
@@ -178,10 +199,10 @@ def ipwatch(last,base,q,stop):
         try:
             last,changed=sample(last,base)
             if changed:
-                q.put((True,f"出口国家变化：{base} → {changed} ({last})"))
+                q.put((True, transition('country', base, changed) + f' ({last})'))
                 return
         except Exception as e:
-            print("Country unverified:",e)
+            print(tr('country'), tr('unknown'), e)
             stop.wait(10)
 
 def watch(z,q):
@@ -193,11 +214,11 @@ def watch(z,q):
         try:
             now=zone()
         except Exception as e:
-            print("Zone unreadable:",e)
+            print(tr('zone'), tr('unknown'), e)
             time.sleep(1)
             continue
         if now!=z:
-            return False,f"Windows 时区变化：{z} → {now}"
+            return False, transition('zone', z, now)
 
 def main():
     k=C.windll.kernel32
@@ -212,18 +233,20 @@ def main():
         last=ip()
         base=country(last)
         z=zone()
-        print('Network Change Guard v4 |',last,base,z)
-        print('Wi-Fi profile:',repr(target[1]),'adapter:',uuid.UUID(bytes_le=target[0]))
-        print('Verify country and zone. Country change DELETES profile. Zone trigger keeps password. Both disconnect Wi-Fi')
-        print('and force kill session CMD/PowerShell/Claude trees. Password needed to reconnect.')
-        print('Current targets:',targets())
+        print('Network Change Guard v4.1 |', last, base, z)
+        print('Wi-Fi:', repr(target[1]), uuid.UUID(bytes_le=target[0]))
+        print(tr('warn'))
+        print(tr('country'), '|', tr('delete'))
+        print(tr('zone'), '|', tr('keep'))
+        print(tr('both'), '|', tr('disconnect'), NL + tr('kill'))
+        print('PID:', targets())
         token='LIVE FORGET '+base
-        mode=input('Enter = dry run. For real actions type '+token+': ').strip()
+        mode=input(tr('prompt') + NL + token + NL + '> ').strip()
         if mode and (mode!=token or not C.windll.shell32.IsUserAnAdmin()):
-            raise ValueError('Confirmation mismatch or administrator required')
+            raise ValueError(tr('unknown')+' — '+tr('auth'))
         if ip()!=last or zone()!=z or w.current()!=target:
-            raise ValueError('Baseline changed before arming')
-        print('ARMED', 'LIVE' if mode else 'DRY RUN','| Ctrl+C stops. Restart if switching Wi-Fi.')
+            raise ValueError(tr('unknown')+' — '+tr('changed'))
+        print(tr('armed'), tr('live' if mode else 'dry'), '|', tr('hint'))
         q=queue.Queue()
         stop=threading.Event()
         threading.Thread(target=ipwatch,args=(last,base,q,stop),daemon=True).start()
@@ -236,8 +259,11 @@ def main():
         w.api.WlanCloseHandle(w.h,None)
 
 if __name__=='__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--lang', choices=MESSAGES.keys(), default='en')
+    LANG = parser.parse_args().lang
     try:
         main()
     except Exception:
         traceback.print_exc()
-    input('STOPPED. Enter to exit.')
+    input(tr('exit'))

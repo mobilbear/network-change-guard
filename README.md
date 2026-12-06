@@ -1,10 +1,20 @@
 # Network Change Guard
 
-[简体中文](#中文使用指南) · Windows 10 · Python 3 · [MIT](LICENSE) · v4
+[简体中文](#中文使用指南) · Windows 10 · Python 3 · [MIT](LICENSE) · v4.1
 
-Watch the Windows time zone ID and the country associated with your public IPv4 address. The monitor runs in a console and shows a topmost Chinese alert on the first qualifying change. **Press Enter for a dry run.** No installation, AI service, API key or Python packages are required beyond the prerequisites below.
+Watch the Windows time zone ID and the country associated with your public IPv4 address. The monitor runs in a console and shows a topmost alert on the first qualifying change. **Press Enter for a dry run.** No installation, AI service, API key or Python packages are required beyond the prerequisites below.
 
 > **Live mode can delete a saved Wi-Fi profile and kill unrelated work.** Keep the Wi-Fi password available and test locally. A remote session may be lost. Polling cannot prevent traffic from escaping before detection.
+
+## Language
+
+English is the default regardless of Windows settings. Keep `languages.json` beside the script. From the extracted folder in PowerShell, run `.\Start.cmd --lang fr` for French, or substitute a code below. For live mode open PowerShell as administrator first. The launching shell is excluded from termination.
+
+| English | 简体中文 | Français | Español | Русский | العربية | 日本語 |
+|---|---|---|---|---|---|---|
+| en | zh | fr | es | ru | ar | ja |
+
+Console messages and alerts follow this choice for one run. The confirmation phrase stays in English. Windows buttons, system errors, command output and time zone identifiers can retain their native language. Arabic alerts request right-to-left layout. Console rendering depends on terminal and font support.
 
 ## What you see
 
@@ -48,7 +58,7 @@ Run `py -3 -m unittest -v` from the project directory for offline mocked tests. 
 
 ## 中文使用指南
 
-Network Change Guard 在独立窗口里监测 Windows 时区 ID 和公网 IPv4 的归属国家。上图由实际程序的演练输出排版而成，使用模拟数据，未在 Windows 实机拍摄。控制台为英文，置顶提醒为中文。
+Network Change Guard 在独立窗口里监测 Windows 时区 ID 和公网 IPv4 的归属国家。上图由实际程序的演练输出排版而成，使用模拟数据，未在 Windows 实机拍摄。控制台和置顶提醒默认英文，不跟随系统语言。保留同目录下的 `languages.json`。在解压目录的 PowerShell 中运行 `.\Start.cmd --lang zh` 可切换为简体中文，其他语言代码见上表。正式模式需使用管理员 PowerShell。口令始终为英文。下文状态文字以默认英文界面为例。
 
 ### 首次使用
 
