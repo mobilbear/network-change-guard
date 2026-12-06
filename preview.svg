@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530"><rect width="960" height="530" rx="16" fill="#101c2d"/>
+<text x="32" y="40" font-family="monospace" font-size="17" fill="#62e3c4">01   NETWORK CHANGE GUARD    /    CONSOLE · SIMULATED INPUT</text>
+<text x="32" y="82" font-family="monospace" font-size="17" fill="#e6edf5">Network Change Guard v4 | 192.0.2.10 SG Singapore Standard Time</text>
+<text x="32" y="107" font-family="monospace" font-size="17" fill="#e6edf5">Wi-Fi profile: &#x27;Demo-WiFi&#x27; adapter: 00000000-0000-0000-0000-000000000000</text>
+<text x="32" y="132" font-family="monospace" font-size="17" fill="#e6edf5">Verify country and zone. Country change DELETES profile. Zone trigger keeps password.</text>
+<text x="32" y="157" font-family="monospace" font-size="17" fill="#e6edf5">Both disconnect Wi-Fi</text>
+<text x="32" y="182" font-family="monospace" font-size="17" fill="#e6edf5">and force kill session CMD/PowerShell/Claude trees. Password needed to reconnect.</text>
+<text x="32" y="207" font-family="monospace" font-size="17" fill="#e6edf5">Current targets: {4200: &#x27;cmd.exe&#x27;}</text>
+<text x="32" y="232" font-family="monospace" font-size="17" fill="#e6edf5">Enter = dry run. For real actions type LIVE FORGET SG:</text>
+<text x="32" y="257" font-family="monospace" font-size="17" fill="#62e3c4">ARMED DRY RUN | Ctrl+C stops. Restart if switching Wi-Fi.</text>
+<rect x="16" y="344" width="928" height="170" rx="10" fill="#edf3fa"/>
+<text x="32" y="380" font-family="monospace" font-size="17" fill="#235e79">02   TIME ZONE ALERT    /    DRY RUN</text>
+<text x="32" y="417" font-family="sans-serif" font-size="17" fill="#101c2d">演练｜Windows 时区变化：Singapore Standard Time → China Standard Time</text>
+<text x="32" y="448" font-family="sans-serif" font-size="17" fill="#101c2d">正式模式将断开 Wi-Fi、保留密码、强制关闭 CLI 进程树。</text>
+<text x="32" y="479" font-family="sans-serif" font-size="17" fill="#101c2d">本次未执行任何操作。监控已停止。</text></svg>
